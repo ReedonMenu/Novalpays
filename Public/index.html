@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌌 NovaPlay Gaming</title>
+<style>
+body {margin:0;font-family:Arial;background:linear-gradient(135deg,#14001f,#2b004f);color:white;text-align:center;}
+header {background:#1a0033;padding:20px;font-size:28px;letter-spacing:2px;box-shadow:0 0 20px #b300ff;text-shadow:0 0 10px #ff66ff;}
+button {padding:10px 20px;margin:5px;border-radius:8px;border:none;background:#b300ff;color:white;cursor:pointer;box-shadow:0 0 10px #b300ff;transition:0.2s;}
+button:hover {background:#ff33ff;}
+.game-box {margin:20px auto;padding:20px;background:#1f0036;border-radius:12px;box-shadow:0 0 20px #b300ff;max-width:500px;}
+.leaderboard {margin-top:10px;background:#2a004d;padding:10px;border-radius:8px;}
+a {color:#ff66ff;text-decoration:none;}
+a:hover {text-shadow:0 0 10px #ff66ff;}
+#reactionBox {width:200px;height:100px;margin:20px auto;line-height:100px;font-size:24px;border-radius:12px;background:#b300ff;cursor:pointer;}
+.coin {position:absolute;width:50px;height:50px;border-radius:50%;background:gold;cursor:pointer;}
+</style>
+
+<!-- PlayFab SDK -->
+<script src="https://download.playfab.com/PlayFabClientApi.js"></script>
+</head>
+<body>
+
+<header>🌌 NovaPlay Gaming</header>
+
+<!-- PlayFab Login -->
+<div class="game-box">
+<h3>Login to PlayFab</h3>
+<button onclick="playFabLogin()">Login / Create Account</button>
+<p id="playerId"></p>
+</div>
+
+<!-- Click Speed Game -->
+<div class="game-box">
+<h3>Click Speed Test (5 sec)</h3>
+<button onclick="startClickGame()">Start</button>
+<h3 id="clickScore"></h3>
+<div id="clickLeaderboard" class="leaderboard"></div>
+</div>
+
+<!-- Reaction Timer Game -->
+<div class="game-box">
+<h3>Reaction Timer</h3>
+<div id="reactionBox">Wait...</div>
+<h3 id="reactionTime"></h3>
+<div id="reactionLeaderboard" class="leaderboard"></div>
+</div>
+
+<!-- Number Guess Game -->
+<div class="game-box">
+<h3>Number Guess 1–10</h3>
+<button onclick="startNumberGuess()">Start</button>
+<h3 id="numberResult"></h3>
+<div id="numberLeaderboard" class="leaderboard"></div>
+</div>
+
+<!-- Math Challenge -->
+<div class="game-box">
+<h3>Math Challenge</h3>
+<button onclick="startMathChallenge()">Start</button>
+<h3 id="mathResult"></h3>
+<div id="mathLeaderboard" class="leaderboard"></div>
+</div>
+
+<!-- Coin Collector -->
+<div class="game-box">
+<h3>Coin Collector (click coins fast!)</h3>
+<button onclick="startCoinGame()">Start</button>
+<h3 id="coinScore"></h3>
+<div id="coinLeaderboard" class="leaderboard"></div>
+</div>
+
+<!-- Roblox Links -->
+<div class="game-box">
+<h3>🟥 Featured Roblox Games</h3>
+<p><a href="https://www.roblox.com" target="_blank">Visit Roblox</a></p>
+<p><a href="https://www.roblox.com/games/2753915549/Blox-Fruits" target="_blank">Blox Fruits</a></p>
+<p><a href="https://www.roblox.com/games/4924922222/Brookhaven-RP" target="_blank">Brookhaven RP</a></p>
+</div>
+
+<script>
+// PlayFab Setup
+var playfabTitleId = "151D54"; // Replace with your PlayFab Title ID
+var playfabPlayerId = null;
+
+// Login
+function playFabLogin(){
+if(!playfabTitleId){alert("Replace YOUR_TITLE_ID with your PlayFab Title ID!");return;}
+var loginRequest={TitleId:playfabTitleId,CustomId:"Player_"+Math.floor(Math.random()*1000000),CreateAccount:true};
+PlayFabClient.LoginWithCustomID(loginRequest,function(result,error){
+if(error){console.error(error);alert("Login failed!");} 
+else{playfabPlayerId=result.data.PlayFabId;document.getElementById("playerId").textContent="Logged in: "+playfabPlayerId;
+loadClickLeaderboard();loadReactionLeaderboard();loadNumberLeaderboard();loadMathLeaderboard();loadCoinLeaderboard();}
+});
+}
+
+// Click Speed
+var clickCount=0;
+function startClickGame(){clickCount=0;document.getElementById("clickScore").textContent="Click as fast as you can!";
+document.onclick=()=>clickCount++;setTimeout(()=>{document.onclick=null;document.getElementById("clickScore").textContent="Score: "+clickCount;submitScore("ClickScore",clickCount,loadClickLeaderboard);},5000);}
+function loadClickLeaderboard(){loadLeaderboard("ClickScore","clickLeaderboard");}
+
+// Reaction Timer
+var reactionStart,reactionTimeout;
+function startReaction(){reactionStart=Date.now();document.getElementById("reactionBox").textContent="Click now!";document.getElementById("reactionBox").style.background="green";}
+function startReactionGame(){var box=document.getElementById("reactionBox");box.textContent="Wait...";box.style.background="#b300ff";reactionTimeout=setTimeout(startReaction,Math.random()*3000+1000);box.onclick=function(){
+var time=Date.now()-reactionStart;document.getElementById("reactionTime").textContent="Reaction: "+time+"ms";
+submitScore("ReactionTime",time,loadReactionLeaderboard);box.onclick=null;clearTimeout(reactionTimeout);};}
+function loadReactionLeaderboard(){loadLeaderboard("ReactionTime","reactionLeaderboard");}
+
+// Number Guess
+function startNumberGuess(){var num=Math.floor(Math.random()*10)+1;var guess=prompt("Guess a number 1-10");var score=0;if(parseInt(guess)===num){score=10;alert("Correct!");}else{alert("Wrong, it was "+num);}submitScore("NumberGuess",score,loadNumberLeaderboard);}
+function loadNumberLeaderboard(){loadLeaderboard("NumberGuess","numberLeaderboard");}
+
+// Math Challenge
+function startMathChallenge(){var a=Math.floor(Math.random()*10)+1;var b=Math.floor(Math.random()*10)+1;var answer=prompt(a+" + "+b+" = ?");var score=0;if(parseInt(answer)===a+b){score=10;alert("Correct!");}else{alert("Wrong!");}submitScore("MathChallenge",score,loadMathLeaderboard);}
+function loadMathLeaderboard(){loadLeaderboard("MathChallenge","mathLeaderboard");}
+
+// Coin Collector
+var coinInterval,coinClicks=0;
+function startCoinGame(){coinClicks=0;document.getElementById("coinScore").textContent="Click the coins!";var body=document.body;coinInterval=setInterval(function(){
+var coin=document.createElement("div");coin.className="coin";coin.style.top=Math.random()*(window.innerHeight-50)+"px";
+coin.style.left=Math.random()*(window.innerWidth-50)+"px";coin.onclick=function(){coinClicks++;coin.remove();};
+body.appendChild(coin);setTimeout(()=>{if(coin.parentNode)coin.remove();},2000);},500);
+setTimeout(()=>{clearInterval(coinInterval);document.getElementById("coinScore").textContent="Score: "+coinClicks;
+submitScore("CoinCollector",coinClicks,loadCoinLeaderboard);},5000);}
+function loadCoinLeaderboard(){loadLeaderboard("CoinCollector","coinLeaderboard");}
+
+// Generic PlayFab leaderboard
+function submitScore(stat,value,callback){if(!playfabPlayerId)return;
+var request={StatisticName:stat,Value:value};
+PlayFabClient.UpdatePlayerStatistics(request,function(result,error){if(error)console.error(error);else if(callback)callback();});}
+function loadLeaderboard(stat,elementId){var request={StatisticName:stat,StartPosition:0,MaxResultsCount:5};
+PlayFabClient.GetLeaderboard(request,function(result,error){if(error)console.error(error);else{let html="<h4>"+stat+" Leaderboard</h4>";
+result.data.Leaderboard.forEach((entry,i)=>{html+=(i+1)+". "+(entry.DisplayName||entry.PlayFabId)+" - "+entry.StatValue+"<br>";});
+document.getElementById(elementId).innerHTML=html;}});}
+</script>
+
+</body>
+</html>
